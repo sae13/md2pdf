@@ -1,0 +1,57 @@
+# 🐳 docker-compose برای بالا آوردن سرور وبِ md2rtlpdf
+#
+#   docker compose up -d --build     → ساخت image و بالا آوردن سرور
+#   docker compose logs -f           → دیدن لاگ
+#   docker compose down              → خاموش کردن
+#
+# سپس مرورگر را روی http://localhost:3000 باز کنید.
+
+services:
+  md2rtlpdf:
+    # 🏗️ از Dockerfile محلی ساخته می‌شود؛ نام image ثابت نگه داشته شد
+    #    تا با اسکریپت ./md2pdf (که md2rtlpdf:local انتظار دارد) همخوان باشد.
+    image: md2rtlpdf:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # 🌐 سرور وب روی پورت 3000 بالا می‌آید (همان پارت پیش‌فرض پروژه).
+    #    اگر پشت nginx/lb می‌گذارید، همین پورت را پروکسی کنید.
+    ports:
+      - "3000:3000"
+
+    # 🚦 ورودی Dispatcher: حالت سرور وب روی پورت 3000.
+    command: ["serve", "3000"]
+
+    environment:
+      # پورتی که express به آن گوش می‌دهد (با پورت publish شده یکی است).
+      PORT: "3000"
+      # puppeteer/chrome به HOMEِ قابل‌نوشت نیاز دارد؛ در image غیرِroot می‌گذرد.
+      HOME: /tmp
+
+      # ⚙️ تنظیمات اختیاری PDF (فقط روی خروجی PDF اثر دارند):
+      PDF_FORMAT: "A4"
+      PDF_MARGIN: "16mm"
+      PDF_LANDSCAPE: "0"
+
+      # 🔗 اشتراک‌گذاری با لینک هش: مدت اعتبار به روز (پیش‌فرض 7).
+      SHARE_TTL_DAYS: "7"
+      # مسیر ذخیره‌ی اشتراک‌ها داخل container (volume زیر به آن می‌چسبد).
+      SHARES_DIR: "/data/shares"
+
+    # 💾 اشتراک‌ها روی دیسک بمانند تا با ری‌استارت از بین نروند.
+    volumes:
+      - md2rtlpdf_data:/data
+
+    # ♻️ همیشه بالا بمان و لاگ‌های سالم بده.
+    restart: unless-stopped
+    init: true
+
+    # 🩺 محدودیت منابع برای chromium + libreoffice (اختیاری).
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+volumes:
+  md2rtlpdf_data:

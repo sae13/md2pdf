@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  🧭 تنظیمات پیش‌فرض پروفایل LibreOffice برای پشتیبانی از RTL.
+
+  این فایل هنگام هر بار اجرای LibreOffice در یک پروفایل موقت کپی می‌شود تا
+  Complex Text Layout (CTL) فعال باشد و زبانِ پیش‌فرضِ CTL فارسی قرار گیرد،
+  تا ایمپورترِ HTML صفت dir="rtl" را بهتر حفظ کند.
+-->
+<oor:items
+  xmlns:oor="http://openoffice.org/2001/registry"
+  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <item oor:path="/org.openoffice.Setup/L10N">
+    <prop oor:name="ooLocale" oor:op="fuse"><value>fa</value></prop>
+  </item>
+  <item oor:path="/org.openoffice.Office.Linguistic/General">
+    <prop oor:name="DefaultLocale" oor:op="fuse"><value>en-US</value></prop>
+  </item>
+  <item oor:path="/org.openoffice.Office.Linguistic/General">
+    <prop oor:name="DefaultLocale_Ctl" oor:op="fuse"><value>fa-IR</value></prop>
+  </item>
+  <item oor:path="/org.openoffice.Office.Common/I18N/CTL">
+    <prop oor:name="CTLFonttype" oor:op="fuse"><value>true</value></prop>
+  </item>
+  <item oor:path="/org.openoffice.Office.Writer/Layout/Other">
+    <prop oor:name="IsFromRight" oor:op="fuse"><value>true</value></prop>
+  </item>
+</oor:items>

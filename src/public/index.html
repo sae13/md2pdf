@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>md2rtlpdf — تبدیل مارک‌داون فارسی/انگلیسی</title>
+  <style>
+    @font-face {
+      font-family: "Sahel";
+      src: url("/fonts/Sahel.woff2") format("woff2");
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: "Sahel";
+      src: url("/fonts/Sahel-SemiBold.woff2") format("woff2");
+      font-weight: 600;
+    }
+    @font-face {
+      font-family: "Sahel";
+      src: url("/fonts/Sahel-Bold.woff2") format("woff2");
+      font-weight: 700;
+    }
+    @font-face {
+      font-family: "Sahel";
+      src: url("/fonts/Sahel-Black.woff2") format("woff2");
+      font-weight: 900;
+    }
+
+    :root {
+      --bg: #0f172a;
+      --panel: #111c33;
+      --panel-2: #0b1426;
+      --border: #243049;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --danger: #f87171;
+      --ok: #4ade80;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Sahel", "Vazirmatn", "Tahoma", sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem 1.25rem;
+      background: linear-gradient(90deg, #0b1426, #11203a);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    header .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    header h1 .accent { color: var(--accent); }
+
+    header .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #1b2740;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.5rem 0.9rem;
+      cursor: pointer;
+      transition: 150ms;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn:active { transform: translateY(1px); }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #04121f;
+    }
+
+    .btn[disabled] { opacity: 0.5; cursor: progress; }
+
+    .file-label {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #1b2740;
+      border: 1px dashed var(--border);
+      border-radius: 9px;
+      padding: 0.5rem 0.9rem;
+      cursor: pointer;
+    }
+    .file-label:hover { border-color: var(--accent); color: #fff; }
+    .file-label input { display: none; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      min-height: 0;
+    }
+
+    .pane {
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.9rem;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--ok); box-shadow: 0 0 6px var(--ok);
+    }
+    .dot.busy { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
+    .dot.error { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+    textarea {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: var(--panel-2);
+      color: var(--text);
+      font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      padding: 1rem 1.1rem;
+      direction: ltr;
+      text-align: left;
+    }
+
+    iframe {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      background: #fff;
+    }
+
+    footer {
+      padding: 0.5rem 1.25rem;
+      background: var(--panel-2);
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    footer code {
+      direction: ltr;
+      display: inline-block;
+      color: var(--accent);
+    }
+
+    /* 🪟 مودال اشتراک‌گذاری */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.7);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+    .overlay.show { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      width: 100%;
+      max-width: 560px;
+      padding: 1.5rem;
+      direction: rtl;
+    }
+    .modal h2 {
+      margin: 0 0 0.4rem;
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+    .modal p {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .modal .link-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+      direction: ltr;
+    }
+    .modal input {
+      flex: 1;
+      direction: ltr;
+      text-align: left;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--accent);
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 0.8rem;
+      padding: 0.6rem 0.7rem;
+      outline: none;
+    }
+    .modal input:focus { border-color: var(--accent); }
+    .modal .expiry {
+      margin-top: 0.8rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .modal .actions {
+      margin-top: 1.2rem;
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+    .modal .copied { color: var(--ok); }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>md2rtl<span class="accent">pdf</span> 🐳</h1>
+      <span class="sub">تبدیل مارک‌داون فارسی/انگلیسی مخلوط · فونت Sahel · RTL</span>
+    </div>
+    <div class="toolbar">
+      <label class="file-label" title="آپلود فایل .md">
+        📂 آپلود
+        <input type="file" id="fileInput" accept=".md,.markdown,.txt,text/markdown">
+      </label>
+      <button class="btn" id="shareBtn" title="ساخت لینک یک‌هفته‌ای">🔗 اشتراک‌گذاری</button>
+      <button class="btn" data-format="fodt">⬇️ FODT (Writer)</button>
+      <button class="btn" data-format="wordxml">⬇️ Word XML</button>
+      <button class="btn primary" data-format="pdf">⬇️ PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="pane">
+      <div class="pane-head">
+        <span>📝 مارک‌داون (paste یا تایپ کن)</span>
+        <span id="charCount">۰ کاراکتر</span>
+      </div>
+      <textarea id="editor" spellcheck="false" placeholder="مارک‌داون خود را اینجا paste کن یا فایل آپلود کن…"></textarea>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <span>👁️ پیش‌نمایش زنده</span>
+        <span class="dot" id="statusDot" title="آماده"></span>
+      </div>
+      <iframe id="preview" title="پیش‌نمایش"></iframe>
+    </section>
+  </main>
+
+  <footer>
+    <span>خروجی‌های قابل ویرایش: <code>.fodt</code> برای LibreOffice و <code>.xml</code> برای Word — در گیت <code>diff</code> دیده می‌شوند.</span>
+    <span>PDF با puppeteer · بقیه با LibreOffice headless</span>
+  </footer>
+
+  <!-- 🪟 مودال اشتراک‌گذاری -->
+  <div class="overlay" id="shareOverlay">
+    <div class="modal">
+      <h2>🔗 لینک اشتراک ساخته شد</h2>
+      <p>این لینک به‌مدت یک هفته معتبر است و هرکسی آن را داشته باشد می‌تواند سند را ببیند و دانلود کند.</p>
+      <div class="link-row">
+        <input id="shareUrl" type="text" readonly>
+        <button class="btn primary" id="copyShareBtn">📋 کپی</button>
+      </div>
+      <div class="expiry" id="shareExpiry"></div>
+      <div class="actions">
+        <a class="btn" id="openShareBtn" href="#" target="_blank" rel="noopener">👁️ باز کردن لینک</a>
+        <button class="btn" id="closeShareBtn">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const editor = document.getElementById("editor");
+    const preview = document.getElementById("preview");
+    const charCount = document.getElementById("charCount");
+    const statusDot = document.getElementById("statusDot");
+    const fileInput = document.getElementById("fileInput");
+    const shareBtn = document.getElementById("shareBtn");
+    const shareOverlay = document.getElementById("shareOverlay");
+    const shareUrl = document.getElementById("shareUrl");
+    const shareExpiry = document.getElementById("shareExpiry");
+    const copyShareBtn = document.getElementById("copyShareBtn");
+    const openShareBtn = document.getElementById("openShareBtn");
+    const closeShareBtn = document.getElementById("closeShareBtn");
+
+    const SAMPLE = `# سلام دنیا 👋
+
+این یک متن **فارسی و انگلیسی مخلوط** است. direction به‌صورت خودکار تشخیص داده می‌شود.
+
+## ویژگی‌ها
+
+- پشتیبانی از RTL و LTR در کنار هم
+- فونت **Sahel**
+- جداول و کد
+
+| فرمت | ابزار | قابل ویرایش |
+|------|-------|-------------|
+| PDF | puppeteer | ❌ |
+| FODT | LibreOffice | ✅ |
+| Word XML | LibreOffice | ✅ |
+
+\`\`\`javascript
+console.log("کد هم راست‌به‌چپ نمایش داده نمی‌شود، همیشه LTR است");
+\`\`\`
+`;
+
+    const toFaDigits = (text) =>
+      text.replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
+
+    const faDate = (ms) =>
+      new Intl.DateTimeFormat("fa-IR", { dateStyle: "long", timeStyle: "short" }).format(new Date(ms));
+
+    function setStatus(state) {
+      statusDot.className = "dot" + (state === "busy" ? " busy" : state === "error" ? " error" : "");
+    }
+
+    let renderTimer = null;
+    async function renderPreview() {
+      const markdown = editor.value;
+      charCount.textContent = toFaDigits(String(markdown.length)) + " کاراکتر";
+
+      if (!markdown.trim()) {
+        preview.srcdoc = "<div style='font-family:sans-serif;color:#94a3b8;padding:2rem;text-align:center'>پیش‌نمایش اینجا ظاهر می‌شود…</div>";
+        return;
+      }
+
+      setStatus("busy");
+      try {
+        const response = await fetch("/api/render", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ markdown }),
+        });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err.error || "خطای رندر");
+        }
+        const { html } = await response.json();
+        preview.srcdoc = html;
+        setStatus("ok");
+      } catch (error) {
+        setStatus("error");
+        preview.srcdoc = `<pre style="color:#f87171;font-family:monospace;direction:ltr;padding:1rem">${error.message}</pre>`;
+      }
+    }
+
+    editor.addEventListener("input", () => {
+      clearTimeout(renderTimer);
+      setStatus("busy");
+      renderTimer = setTimeout(renderPreview, 400);
+    });
+
+    fileInput.addEventListener("change", async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      editor.value = await file.text();
+      renderPreview();
+      event.target.value = "";
+    });
+
+    // پشتیبانی از drag & drop روی ویرایشگر
+    editor.addEventListener("dragover", (e) => { e.preventDefault(); });
+    editor.addEventListener("drop", async (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      e.preventDefault();
+      editor.value = await file.text();
+      renderPreview();
+    });
+
+    // دکمه‌های دانلود
+    document.querySelectorAll(".btn[data-format]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const format = button.dataset.format;
+        const markdown = editor.value;
+        if (!markdown.trim()) {
+          alert("اول مارک‌داون وارد کن.");
+          return;
+        }
+        button.disabled = true;
+        const original = button.textContent;
+        button.textContent = "⏳ در حال ساخت…";
+        try {
+          const response = await fetch(`/api/download/${format}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ markdown }),
+          });
+          if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.error || "خطای دانلود");
+          }
+          const blob = await response.blob();
+          const disposition = response.headers.get("Content-Disposition") || "";
+          const match = disposition.match(/filename\*=UTF-8''([^;]+)/) || disposition.match(/filename="([^"]+)"/);
+          const name = match ? decodeURIComponent(match[1]) : `document.${format === "wordxml" ? "xml" : format}`;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = name;
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch (error) {
+          alert("دانلود ناموفق: " + error.message);
+        } finally {
+          button.disabled = false;
+          button.textContent = original;
+        }
+      });
+    });
+
+    // 🔗 اشتراک‌گذاری: ساخت لینک یک‌هفته‌ای با هش sha256
+    function openShareModal(url, expiresAt) {
+      shareUrl.value = url;
+      openShareBtn.href = url;
+      shareExpiry.textContent = `⏳ معتبر تا ${faDate(expiresAt)}`;
+      shareOverlay.classList.add("show");
+      shareUrl.focus();
+      shareUrl.select();
+    }
+    function closeShareModal() {
+      shareOverlay.classList.remove("show");
+    }
+
+    shareBtn.addEventListener("click", async () => {
+      const markdown = editor.value;
+      if (!markdown.trim()) {
+        alert("اول مارک‌داون وارد کن.");
+        return;
+      }
+      shareBtn.disabled = true;
+      const original = shareBtn.textContent;
+      shareBtn.textContent = "⏳ ساختن لینک…";
+      try {
+        const res = await fetch("/api/share", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ markdown }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || "خطای ساخت لینک");
+        }
+        const { path, expiresAt } = await res.json();
+        openShareModal(window.location.origin + path, expiresAt);
+      } catch (error) {
+        alert("ساخت لینک ناموفق: " + error.message);
+      } finally {
+        shareBtn.disabled = false;
+        shareBtn.textContent = original;
+      }
+    });
+
+    copyShareBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(shareUrl.value);
+        const original = copyShareBtn.textContent;
+        copyShareBtn.textContent = "✅ کپی شد";
+        setTimeout(() => { copyShareBtn.textContent = original; }, 1500);
+      } catch {
+        shareUrl.focus();
+        shareUrl.select();
+        document.execCommand("copy");
+      }
+    });
+
+    closeShareBtn.addEventListener("click", closeShareModal);
+    shareOverlay.addEventListener("click", (event) => {
+      if (event.target === shareOverlay) closeShareModal();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeShareModal();
+    });
+
+    // 📥 بارگذاری سند از یک اشتراک: ?src=<id>
+    async function loadFromShare(srcId) {
+      try {
+        const res = await fetch(`/api/shared/${encodeURIComponent(srcId)}`);
+        if (!res.ok) return;
+        const { markdown } = await res.json();
+        if (markdown) {
+          editor.value = markdown;
+          renderPreview();
+        }
+      } catch {
+        /* بی‌صدا رد شو */
+      }
+    }
+
+    // مقدار اولیه
+    const srcId = new URLSearchParams(window.location.search).get("src");
+    if (srcId) {
+      loadFromShare(srcId);
+    } else {
+      editor.value = SAMPLE;
+      renderPreview();
+    }
+  </script>
+</body>
+</html>
