@@ -305,6 +305,7 @@
         <input type="file" id="fileInput" accept=".md,.markdown,.txt,text/markdown">
       </label>
       <button class="btn" id="shareBtn" title="ساخت لینک یک‌هفته‌ای">🔗 اشتراک‌گذاری</button>
+      <button class="btn" id="shortShareBtn" title="اشتراک‌گذاری و کوتاه‌کردن لینک با u.fc5.ir">✂️ لینک کوتاه</button>
       <button class="btn" data-format="fodt">⬇️ FODT (Writer)</button>
       <button class="btn" data-format="wordxml">⬇️ Word XML</button>
       <button class="btn primary" data-format="pdf">⬇️ PDF</button>
@@ -361,6 +362,7 @@
     const statusDot = document.getElementById("statusDot");
     const fileInput = document.getElementById("fileInput");
     const shareBtn = document.getElementById("shareBtn");
+    const shortShareBtn = document.getElementById("shortShareBtn");
     const shareOverlay = document.getElementById("shareOverlay");
     const shareUrl = document.getElementById("shareUrl");
     const shareExpiry = document.getElementById("shareExpiry");
@@ -393,6 +395,29 @@ curl -sS https://md.fc5.ir/api/render \\
 \`\`\`json
 {"html":"<!doctype html>..."}
 \`\`\`
+
+### ارسال مستقیم فایل Markdown با \`jq -Rs\`
+
+\`jq -Rs\` تمام فایل را به‌صورت یک رشته JSON امن می‌خواند؛ بنابراین newline، نقل‌قول و متن فارسی درست escape می‌شوند:
+
+\`\`\`bash
+jq -Rs '{markdown: .}' document.md |
+  curl -sS https://md.fc5.ir/api/render \\
+    -H 'Content-Type: application/json' \\
+    --data-binary @-
+\`\`\`
+
+برای ساخت PDF از همان فایل:
+
+\`\`\`bash
+jq -Rs '{markdown: .}' document.md |
+  curl -sS https://md.fc5.ir/api/download/pdf \\
+    -H 'Content-Type: application/json' \\
+    --data-binary @- \\
+    --output document.pdf
+\`\`\`
+
+می‌توان مسیر مقصد را با \`/api/share\`، \`/api/download/fodt\` یا \`/api/download/wordxml\` جایگزین کرد.
 
 ### دانلود PDF — \`POST /api/download/pdf\`
 
@@ -539,7 +564,19 @@ curl -sS https://u.fc5.ir/health
 
 صفحه \`GET /\` رابط مستندات سرویس را نمایش می‌دهد. ورودی نامعتبر در endpointهای FastAPI معمولاً با وضعیت \`422\` و فیلد \`detail\` پاسخ داده می‌شود.
 
-## ۵. workflow پیشنهادی ترکیبی
+## ۵. ساخت لینک کوتاه از همین سایت — \`POST /api/shorten\`
+
+این endpoint یک واسط same-origin برای \`POST https://u.fc5.ir/shorten\` است و مشکل CORS مرورگر را برطرف می‌کند:
+
+\`\`\`bash
+curl -sS https://md.fc5.ir/api/shorten \\
+  -H 'Content-Type: application/json' \\
+  -d '{"url":"https://md.fc5.ir/s/SHA256_HEX_64_CHARS"}'
+\`\`\`
+
+دکمه **✂️ لینک کوتاه** ابتدا سند فعلی را اشتراک‌گذاری می‌کند و سپس لینک عمومی آن را با همین API کوتاه می‌کند.
+
+## ۶. workflow پیشنهادی ترکیبی
 
 1. مارک‌داون را با \`POST https://md.fc5.ir/api/share\` اشتراک‌گذاری کن.
 2. \`path\` پاسخ را به \`https://md.fc5.ir\` بچسبان.
@@ -675,15 +712,15 @@ curl -sS https://u.fc5.ir/health
       shareOverlay.classList.remove("show");
     }
 
-    shareBtn.addEventListener("click", async () => {
+    async function createShareLink(button, shorten = false) {
       const markdown = editor.value;
       if (!markdown.trim()) {
         alert("اول مارک‌داون وارد کن.");
         return;
       }
-      shareBtn.disabled = true;
-      const original = shareBtn.textContent;
-      shareBtn.textContent = "⏳ ساختن لینک…";
+      button.disabled = true;
+      const original = button.textContent;
+      button.textContent = shorten ? "⏳ کوتاه‌کردن…" : "⏳ ساختن لینک…";
       try {
         const res = await fetch("/api/share", {
           method: "POST",
@@ -695,14 +732,35 @@ curl -sS https://u.fc5.ir/health
           throw new Error(err.error || "خطای ساخت لینک");
         }
         const { path, expiresAt } = await res.json();
-        openShareModal(window.location.origin + path, expiresAt);
+        let url = window.location.origin + path;
+
+        if (shorten) {
+          const shortRes = await fetch("/api/shorten", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          });
+          if (!shortRes.ok) {
+            const err = await shortRes.json().catch(() => ({}));
+            throw new Error(err.detail || err.error || "خطای کوتاه‌کردن لینک");
+          }
+          const shortResult = await shortRes.json();
+          url = shortResult.short_url;
+        }
+
+        openShareModal(url, expiresAt);
       } catch (error) {
         alert("ساخت لینک ناموفق: " + error.message);
       } finally {
-        shareBtn.disabled = false;
-        shareBtn.textContent = original;
+        button.disabled = false;
+        button.textContent = original;
       }
-    });
+    }
+
+    shareBtn.addEventListener("click", () => createShareLink(shareBtn));
+    shortShareBtn.addEventListener("click", () =>
+      createShareLink(shortShareBtn, true),
+    );
 
     copyShareBtn.addEventListener("click", async () => {
       try {

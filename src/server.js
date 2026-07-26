@@ -4,6 +4,7 @@
 //   GET  /                      → صفحه‌ی رابط کاربری
 //   GET  /fonts/:file           → فونت‌های Sahel (برای پیش‌نمایش مرورگر)
 //   POST /api/render            → { markdown } → { html }   (پیش‌نمایش زنده)
+//   POST /api/shorten           → { url, custom_slug? } → پاسخ u.fc5.ir
 //   POST /api/download/:format  → { markdown } → فایل باینری (pdf|fodt|wordxml)
 
 import { randomUUID } from "node:crypto";
@@ -32,6 +33,9 @@ const FONT_URL_RENDER = "/fonts/";
 const FONT_URL_PRODUCE = "file:///app/fonts/";
 
 const DOWNLOAD_EXTENSIONS = { pdf: "pdf", fodt: "fodt", wordxml: "xml" };
+const SHORTENER_BASE_URL = (
+  process.env.SHORTENER_BASE_URL || "https://u.fc5.ir"
+).replace(/\/+$/u, "");
 
 const MIME_TYPES = {
   pdf: "application/pdf",
@@ -155,6 +159,50 @@ export function startServer(port) {
       response.json({ html });
     } catch (error) {
       response.status(500).json({ error: error.message });
+    }
+  });
+
+  // لینک کوتاه: واسط same-origin برای u.fc5.ir، چون سرویس مقصد CORS ندارد.
+  app.post("/api/shorten", async (request, response) => {
+    const url = request.body?.url;
+    const customSlug = request.body?.custom_slug;
+
+    try {
+      const parsedUrl = new URL(url);
+      if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+        throw new Error("پروتکل URL باید http یا https باشد");
+      }
+    } catch {
+      response.status(400).json({ error: "URL معتبر نیست" });
+      return;
+    }
+
+    if (
+      customSlug !== undefined &&
+      customSlug !== null &&
+      typeof customSlug !== "string"
+    ) {
+      response.status(400).json({ error: "custom_slug باید رشته یا null باشد" });
+      return;
+    }
+
+    const body = { url };
+    if (customSlug !== undefined) {
+      body.custom_slug = customSlug;
+    }
+
+    try {
+      const upstreamResponse = await fetch(`${SHORTENER_BASE_URL}/shorten`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const result = await upstreamResponse.json();
+      response.status(upstreamResponse.status).json(result);
+    } catch (error) {
+      console.error("❌ shortener failed:", error.message);
+      response.status(502).json({ error: "سرویس کوتاه‌کننده در دسترس نیست" });
     }
   });
 

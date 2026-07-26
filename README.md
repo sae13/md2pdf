@@ -189,6 +189,32 @@ volumes:
 | `GET` | `/s/:id` | صفحه‌ی عمومی سند (پیش‌نمایش + دانلود) |
 | `GET` | `/api/shared/:id` | `{ markdown, expiresAt }` |
 | `GET` | `/api/raw/:id` | مارک‌داون خام (`text/markdown`) |
+| `POST` | `/api/shorten` | `{ url, custom_slug? }` → پاسخ کوتاه‌کننده `u.fc5.ir` |
+
+برای ارسال مستقیم یک فایل Markdown، از `jq -Rs` استفاده کنید تا کل فایل با
+newlineها و کاراکترهای فارسی به‌درستی به یک رشته JSON تبدیل شود:
+
+```bash
+jq -Rs '{markdown: .}' document.md |
+  curl -sS https://md.fc5.ir/api/render \
+    -H 'Content-Type: application/json' \
+    --data-binary @-
+```
+
+ساخت مستقیم PDF از فایل:
+
+```bash
+jq -Rs '{markdown: .}' document.md |
+  curl -sS https://md.fc5.ir/api/download/pdf \
+    -H 'Content-Type: application/json' \
+    --data-binary @- \
+    --output document.pdf
+```
+
+برای اشتراک‌گذاری فایل، همین فرمان را با مسیر `/api/share` اجرا کنید. راهنمای
+کامل APIهای این سرویس و `u.fc5.ir` نیز در
+`https://md.fc5.ir/forllm.txt`
+قرار دارد.
 
 > ⚠️ لینک‌ها عمومی‌اند و غیرقابل‌حدس‌بودنشان فقط به‌اندازه‌ی هش
 > `sha256`

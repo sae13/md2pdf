@@ -40,10 +40,16 @@ services:
       SHARE_TTL_DAYS: "7"
       # مسیر ذخیره‌ی اشتراک‌ها داخل container (volume زیر به آن می‌چسبد).
       SHARES_DIR: "/data/shares"
+      # سرویس ساخت لینک کوتاه؛ درخواست مرورگر از API واسط همین برنامه عبور می‌کند.
+      SHORTENER_BASE_URL: "${SHORTENER_BASE_URL:-https://u.fc5.ir}"
 
     # 💾 اشتراک‌ها روی دیسک بمانند تا با ری‌استارت از بین نروند.
     volumes:
       - md2rtlpdf_data:/data
+
+    # امکان استفاده از سرویس کوتاه‌کننده‌ای که روی میزبان داکر اجرا می‌شود.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     # ♻️ همیشه بالا بمان و لاگ‌های سالم بده.
     restart: unless-stopped

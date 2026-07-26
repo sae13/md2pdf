@@ -60,6 +60,15 @@ curl -sS https://md.fc5.ir/api/render \
   -H 'Content-Type: application/json' \
   -d '{"markdown":"# Title\n\nHello متن"}'
 
+Send an existing Markdown file safely with jq -Rs:
+jq -Rs '{markdown: .}' document.md |
+  curl -sS https://md.fc5.ir/api/render \
+    -H 'Content-Type: application/json' \
+    --data-binary @-
+
+jq -Rs reads the entire file as one JSON string and safely escapes newlines,
+quotes, backslashes, Persian text, and other UTF-8 content.
+
 
 POST /api/download/{format}
 ---------------------------
@@ -80,6 +89,13 @@ curl -sS https://md.fc5.ir/api/download/pdf \
   -H 'Content-Type: application/json' \
   -d '{"markdown":"# Report\n\nDocument body"}' \
   --output report.pdf
+
+PDF from a Markdown file:
+jq -Rs '{markdown: .}' document.md |
+  curl -sS https://md.fc5.ir/api/download/pdf \
+    -H 'Content-Type: application/json' \
+    --data-binary @- \
+    --output document.pdf
 
 FODT example:
 curl -sS https://md.fc5.ir/api/download/fodt \
@@ -129,6 +145,12 @@ curl -sS https://md.fc5.ir/api/share \
   -H 'Content-Type: application/json' \
   -d '{"markdown":"# Public document\n\nContent"}'
 
+Share a Markdown file:
+jq -Rs '{markdown: .}' document.md |
+  curl -sS https://md.fc5.ir/api/share \
+    -H 'Content-Type: application/json' \
+    --data-binary @-
+
 Build the public URL as:
 https://md.fc5.ir + response.path
 
@@ -174,6 +196,38 @@ GET /fonts/{filename}
 ---------------------
 Returns bundled Sahel font assets used by browser previews. This is a static
 asset route and normally does not need to be called by API clients.
+
+
+POST /api/shorten
+-----------------
+Same-origin proxy to POST https://u.fc5.ir/shorten. Browser clients should use
+this endpoint because the upstream service does not currently provide CORS
+preflight responses.
+
+Request:
+{
+  "url": "https://md.fc5.ir/s/{id}",
+  "custom_slug": "optional-custom-slug"
+}
+
+custom_slug is optional and may be omitted or null.
+
+Successful response is the Bechin URLResponse:
+{
+  "short_url": "https://u.fc5.ir/generated-or-custom-slug",
+  "original_url": "https://md.fc5.ir/s/{id}",
+  "slug": "generated-or-custom-slug"
+}
+
+curl:
+curl -sS https://md.fc5.ir/api/shorten \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://md.fc5.ir/s/{id}"}'
+
+Errors:
+- 400 JSON if url or custom_slug is invalid.
+- The upstream HTTP status and JSON are preserved when the upstream responds.
+- 502 JSON if the upstream service cannot be reached.
 
 
 SERVICE 2: Bechin URL Shortener
