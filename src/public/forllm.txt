@@ -1,0 +1,306 @@
+# fc5.ir API guide for AI agents and LLMs
+
+Purpose
+=======
+This file explains how to use:
+1. md2rtlpdf at https://md.fc5.ir
+2. Bechin URL Shortener at https://u.fc5.ir
+
+Contact: md.fc5.ir@saebm.com
+
+General rules
+=============
+- No authentication is currently declared for either public API.
+- Send JSON request bodies with Content-Type: application/json.
+- Treat download responses as binary files, not JSON.
+- Use UTF-8 for Persian, English, and mixed-direction Markdown.
+- Replace placeholders such as {id}, {slug}, and {format}; do not send braces literally.
+- Check the HTTP status before parsing a response.
+
+
+SERVICE 1: md2rtlpdf
+====================
+
+Base URL: https://md.fc5.ir
+JSON request limit: 15 MB
+Default shared-document lifetime: 7 days
+
+The service converts Markdown containing Persian/RTL and English/LTR text to
+HTML previews, PDF, Flat OpenDocument Text (FODT), and Microsoft Word 2003 XML.
+It also creates public, expiring links for Markdown documents.
+
+
+GET /
+-----
+Returns the interactive HTML editor and live preview.
+
+An existing shared document can be loaded into the editor with:
+GET /?src={id}
+
+Example:
+https://md.fc5.ir/?src=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+
+POST /api/render
+----------------
+Converts Markdown to a complete HTML document for preview.
+
+Request:
+{
+  "markdown": "# Title\n\nPersian متن and English text."
+}
+
+Successful response:
+{
+  "html": "<!doctype html>..."
+}
+
+curl:
+curl -sS https://md.fc5.ir/api/render \
+  -H 'Content-Type: application/json' \
+  -d '{"markdown":"# Title\n\nHello متن"}'
+
+
+POST /api/download/{format}
+---------------------------
+Converts Markdown and returns a downloadable binary document.
+
+Allowed format values:
+- pdf: application/pdf, filename extension .pdf
+- fodt: application/vnd.oasis.opendocument.text, filename extension .fodt
+- wordxml: application/xml, filename extension .xml
+
+Request:
+{
+  "markdown": "# Report\n\nDocument body"
+}
+
+PDF example:
+curl -sS https://md.fc5.ir/api/download/pdf \
+  -H 'Content-Type: application/json' \
+  -d '{"markdown":"# Report\n\nDocument body"}' \
+  --output report.pdf
+
+FODT example:
+curl -sS https://md.fc5.ir/api/download/fodt \
+  -H 'Content-Type: application/json' \
+  -d '{"markdown":"# Editable report"}' \
+  --output report.fodt
+
+Word XML example:
+curl -sS https://md.fc5.ir/api/download/wordxml \
+  -H 'Content-Type: application/json' \
+  -d '{"markdown":"# Word XML report"}' \
+  --output report.xml
+
+The Content-Disposition header contains a suggested filename. The name is
+derived from the first level-one Markdown heading or the front-matter title.
+
+Errors:
+- 400 JSON if format is not pdf, fodt, or wordxml.
+- 500 JSON if document production fails.
+
+
+POST /api/share
+---------------
+Creates or refreshes a public shared-document link.
+
+Request:
+{
+  "markdown": "# Public document\n\nContent"
+}
+
+Successful response:
+{
+  "id": "64-character-lowercase-SHA256-hex",
+  "path": "/s/64-character-lowercase-SHA256-hex",
+  "expiresAt": 1785000000000
+}
+
+Rules:
+- id is SHA-256(markdown), encoded as 64 lowercase hexadecimal characters.
+- Identical Markdown produces the same id and refreshes its expiration.
+- expiresAt is a Unix timestamp in milliseconds.
+- An empty or whitespace-only markdown value returns HTTP 400.
+- Shared links are public and must not be used for secrets.
+
+curl:
+curl -sS https://md.fc5.ir/api/share \
+  -H 'Content-Type: application/json' \
+  -d '{"markdown":"# Public document\n\nContent"}'
+
+Build the public URL as:
+https://md.fc5.ir + response.path
+
+
+GET /s/{id}
+-----------
+Returns the public, read-only HTML page for a shared document. The page includes
+preview and PDF/FODT/Word XML download actions.
+
+
+GET /api/shared/{id}
+--------------------
+Returns a shared document as JSON.
+
+Successful response:
+{
+  "id": "64-character-lowercase-SHA256-hex",
+  "markdown": "# Public document\n\nContent",
+  "createdAt": 1784000000000,
+  "expiresAt": 1785000000000
+}
+
+Returns HTTP 404 if id is invalid, unknown, or expired.
+
+
+GET /api/raw/{id}
+-----------------
+Returns only the original Markdown with:
+Content-Type: text/markdown; charset=utf-8
+
+Returns HTTP 404 if id is invalid, unknown, or expired.
+
+curl:
+curl -sS https://md.fc5.ir/api/raw/{id}
+
+
+GET /forllm.txt
+---------------
+Returns this AI-oriented guide as plain text.
+
+
+GET /fonts/{filename}
+---------------------
+Returns bundled Sahel font assets used by browser previews. This is a static
+asset route and normally does not need to be called by API clients.
+
+
+SERVICE 2: Bechin URL Shortener
+===============================
+
+Base URL: https://u.fc5.ir
+OpenAPI 3.1 document: https://u.fc5.ir/openapi.json
+Interactive documentation: https://u.fc5.ir/
+
+The OpenAPI document currently declares no authentication requirement.
+
+
+POST /shorten
+-------------
+Creates a shortened URL.
+
+Request schema:
+{
+  "url": "https://example.com/a/long/url",
+  "custom_slug": "optional-custom-slug"
+}
+
+Rules:
+- url is required and must be a valid URI with 1 to 2083 characters.
+- custom_slug is optional and may be omitted or null.
+
+Successful response:
+{
+  "short_url": "https://u.fc5.ir/optional-custom-slug",
+  "original_url": "https://example.com/a/long/url",
+  "slug": "optional-custom-slug"
+}
+
+curl with generated slug:
+curl -sS https://u.fc5.ir/shorten \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.com/a/long/url"}'
+
+curl with custom slug:
+curl -sS https://u.fc5.ir/shorten \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.com/a/long/url","custom_slug":"my-link"}'
+
+Invalid input returns HTTP 422 with a detail array.
+
+
+GET /{slug}
+-----------
+Redirects to the original URL and records a visit.
+
+Clients that need the final resource should follow redirects:
+curl -L https://u.fc5.ir/{slug}
+
+Do not confuse this catch-all route with the more specific /stats, /api, or
+/health routes.
+
+
+GET /stats/{slug}
+-----------------
+Returns analytics for one shortened URL.
+
+Successful response:
+{
+  "slug": "my-link",
+  "original_url": "https://example.com/a/long/url",
+  "visit_count": 3,
+  "created_at": "timestamp string"
+}
+
+curl:
+curl -sS https://u.fc5.ir/stats/{slug}
+
+
+GET /api/urls
+-------------
+Returns a paginated list of all shortened URLs and their statistics.
+
+Query parameters:
+- page: page number, default 1
+- page_size: items per page, default 10, documented maximum 100
+
+curl:
+curl -sS 'https://u.fc5.ir/api/urls?page=1&page_size=10'
+
+Successful response:
+{
+  "items": [
+    {
+      "slug": "my-link",
+      "original_url": "https://example.com/a/long/url",
+      "created_at": "timestamp string",
+      "visit_count": 3
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "page_size": 10,
+  "total_pages": 1
+}
+
+
+GET /health
+-----------
+Returns the service health response as JSON.
+
+curl:
+curl -sS https://u.fc5.ir/health
+
+
+GET /
+-----
+Returns the custom Swagger/OpenAPI documentation UI as HTML.
+
+
+RECOMMENDED COMBINED WORKFLOW
+=============================
+
+Goal: publish a Markdown document and return a short public link.
+
+1. POST the Markdown to https://md.fc5.ir/api/share.
+2. Read path from the JSON response.
+3. Build full_url = "https://md.fc5.ir" + path.
+4. POST full_url as url to https://u.fc5.ir/shorten.
+5. Return short_url from the second response.
+6. If a file is also required, POST the original Markdown to
+   https://md.fc5.ir/api/download/pdf, /fodt, or /wordxml.
+
+Agents should preserve the original Markdown exactly when deterministic share
+IDs are important, because even a whitespace change produces a different SHA-256
+id.

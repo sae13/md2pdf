@@ -208,6 +208,17 @@
       display: inline-block;
       color: var(--accent);
     }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+    .footer-links {
+      display: flex;
+      gap: 0.9rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
 
     /* 🪟 مودال اشتراک‌گذاری */
     .overlay {
@@ -320,7 +331,10 @@
 
   <footer>
     <span>خروجی‌های قابل ویرایش: <code>.fodt</code> برای LibreOffice و <code>.xml</code> برای Word — در گیت <code>diff</code> دیده می‌شوند.</span>
-    <span>PDF با puppeteer · بقیه با LibreOffice headless</span>
+    <span class="footer-links">
+      <a href="/forllm.txt">راهنمای هوش مصنوعی: forllm.txt</a>
+      <a href="mailto:md.fc5.ir@saebm.com">md.fc5.ir@saebm.com</a>
+    </span>
   </footer>
 
   <!-- 🪟 مودال اشتراک‌گذاری -->
@@ -354,25 +368,193 @@
     const openShareBtn = document.getElementById("openShareBtn");
     const closeShareBtn = document.getElementById("closeShareBtn");
 
-    const SAMPLE = `# سلام دنیا 👋
+    const SAMPLE = `# راهنمای API سرویس‌های fc5.ir
 
-این یک متن **فارسی و انگلیسی مخلوط** است. direction به‌صورت خودکار تشخیص داده می‌شود.
+این صفحه هم ویرایشگر و پیش‌نمایش مارک‌داون است و هم نمونه‌ی کامل استفاده از APIهای **md2rtlpdf** و سرویس کوتاه‌کننده لینک **Bechin**.
 
-## ویژگی‌ها
+> آدرس پایه تبدیل مارک‌داون: \`https://md.fc5.ir\`
+>
+> آدرس پایه کوتاه‌کننده لینک: \`https://u.fc5.ir\`
+>
+> همه‌ی bodyهای JSON باید هدر \`Content-Type: application/json\` داشته باشند.
 
-- پشتیبانی از RTL و LTR در کنار هم
-- فونت **Sahel**
-- جداول و کد
+## ۱. تبدیل مارک‌داون در md.fc5.ir
 
-| فرمت | ابزار | قابل ویرایش |
-|------|-------|-------------|
-| PDF | puppeteer | ❌ |
-| FODT | LibreOffice | ✅ |
-| Word XML | LibreOffice | ✅ |
+### پیش‌نمایش HTML — \`POST /api/render\`
 
-\`\`\`javascript
-console.log("کد هم راست‌به‌چپ نمایش داده نمی‌شود، همیشه LTR است");
+\`\`\`bash
+curl -sS https://md.fc5.ir/api/render \\
+  -H 'Content-Type: application/json' \\
+  -d '{"markdown":"# سلام\\n\\nاین یک **نمونه** است."}'
 \`\`\`
+
+پاسخ JSON شامل فیلد \`html\` است:
+
+\`\`\`json
+{"html":"<!doctype html>..."}
+\`\`\`
+
+### دانلود PDF — \`POST /api/download/pdf\`
+
+\`\`\`bash
+curl -sS https://md.fc5.ir/api/download/pdf \\
+  -H 'Content-Type: application/json' \\
+  -d '{"markdown":"# گزارش\\n\\nمتن فارسی و English"}' \\
+  --output report.pdf
+\`\`\`
+
+### دانلود FODT — \`POST /api/download/fodt\`
+
+\`\`\`bash
+curl -sS https://md.fc5.ir/api/download/fodt \\
+  -H 'Content-Type: application/json' \\
+  -d '{"markdown":"# سند قابل ویرایش"}' \\
+  --output document.fodt
+\`\`\`
+
+### دانلود Word XML — \`POST /api/download/wordxml\`
+
+\`\`\`bash
+curl -sS https://md.fc5.ir/api/download/wordxml \\
+  -H 'Content-Type: application/json' \\
+  -d '{"markdown":"# سند Word XML"}' \\
+  --output document.xml
+\`\`\`
+
+فرمت‌های مجاز فقط \`pdf\`، \`fodt\` و \`wordxml\` هستند. نام فایل دانلودی از اولین تیتر \`#\` یا \`title\` در front matter پیشنهاد می‌شود.
+
+## ۲. اشتراک‌گذاری سند
+
+### ساخت یا تمدید لینک — \`POST /api/share\`
+
+\`\`\`bash
+curl -sS https://md.fc5.ir/api/share \\
+  -H 'Content-Type: application/json' \\
+  -d '{"markdown":"# سند عمومی\\n\\nاین لینک به‌صورت پیش‌فرض یک هفته معتبر است."}'
+\`\`\`
+
+نمونه پاسخ:
+
+\`\`\`json
+{
+  "id": "SHA256_HEX_64_CHARS",
+  "path": "/s/SHA256_HEX_64_CHARS",
+  "expiresAt": 1785000000000
+}
+\`\`\`
+
+\`id\` برابر SHA-256 دقیق محتوای مارک‌داون است؛ محتوای یکسان همان لینک را می‌دهد و اعتبارش تمدید می‌شود.
+
+### صفحه عمومی — \`GET /s/{id}\`
+
+\`\`\`text
+https://md.fc5.ir/s/SHA256_HEX_64_CHARS
+\`\`\`
+
+این مسیر یک صفحه HTML فقط‌خواندنی با پیش‌نمایش و دکمه‌های دانلود برمی‌گرداند.
+
+### دریافت JSON سند — \`GET /api/shared/{id}\`
+
+\`\`\`bash
+curl -sS https://md.fc5.ir/api/shared/SHA256_HEX_64_CHARS
+\`\`\`
+
+پاسخ شامل \`id\`، \`markdown\`، \`createdAt\` و \`expiresAt\` است.
+
+### دریافت مارک‌داون خام — \`GET /api/raw/{id}\`
+
+\`\`\`bash
+curl -sS https://md.fc5.ir/api/raw/SHA256_HEX_64_CHARS
+\`\`\`
+
+نوع پاسخ \`text/markdown; charset=utf-8\` است. سند ناشناخته یا منقضی‌شده با وضعیت \`404\` پاسخ می‌گیرد.
+
+### بازکردن اشتراک داخل ویرایشگر — \`GET /?src={id}\`
+
+\`\`\`text
+https://md.fc5.ir/?src=SHA256_HEX_64_CHARS
+\`\`\`
+
+## ۳. فایل راهنمای agent و LLM
+
+\`\`\`bash
+curl -sS https://md.fc5.ir/forllm.txt
+\`\`\`
+
+این فایل متن ساده، machine-readable و شامل قرارداد کامل استفاده از هر دو سرویس است.
+
+## ۴. کوتاه‌کننده لینک Bechin در u.fc5.ir
+
+این سرویس طبق OpenAPI فعلی احراز هویت نمی‌خواهد. مشخصات رسمی:
+
+\`\`\`text
+https://u.fc5.ir/openapi.json
+\`\`\`
+
+### ساخت لینک کوتاه — \`POST /shorten\`
+
+\`\`\`bash
+curl -sS https://u.fc5.ir/shorten \\
+  -H 'Content-Type: application/json' \\
+  -d '{"url":"https://md.fc5.ir/s/SHA256_HEX_64_CHARS","custom_slug":"my-document"}'
+\`\`\`
+
+\`custom_slug\` اختیاری است و می‌توان آن را حذف یا \`null\` کرد. نمونه پاسخ:
+
+\`\`\`json
+{
+  "short_url": "https://u.fc5.ir/my-document",
+  "original_url": "https://md.fc5.ir/s/SHA256_HEX_64_CHARS",
+  "slug": "my-document"
+}
+\`\`\`
+
+### دنبال‌کردن لینک — \`GET /{slug}\`
+
+\`\`\`bash
+curl -L https://u.fc5.ir/my-document
+\`\`\`
+
+### آمار لینک — \`GET /stats/{slug}\`
+
+\`\`\`bash
+curl -sS https://u.fc5.ir/stats/my-document
+\`\`\`
+
+پاسخ شامل \`slug\`، \`original_url\`، \`visit_count\` و \`created_at\` است.
+
+### فهرست لینک‌ها — \`GET /api/urls\`
+
+\`\`\`bash
+curl -sS 'https://u.fc5.ir/api/urls?page=1&page_size=10'
+\`\`\`
+
+\`page\` پیش‌فرض ۱ و \`page_size\` پیش‌فرض ۱۰ است. پاسخ شامل \`items\`، \`total\`، \`page\`، \`page_size\` و \`total_pages\` است.
+
+### سلامت سرویس — \`GET /health\`
+
+\`\`\`bash
+curl -sS https://u.fc5.ir/health
+\`\`\`
+
+صفحه \`GET /\` رابط مستندات سرویس را نمایش می‌دهد. ورودی نامعتبر در endpointهای FastAPI معمولاً با وضعیت \`422\` و فیلد \`detail\` پاسخ داده می‌شود.
+
+## ۵. workflow پیشنهادی ترکیبی
+
+1. مارک‌داون را با \`POST https://md.fc5.ir/api/share\` اشتراک‌گذاری کن.
+2. \`path\` پاسخ را به \`https://md.fc5.ir\` بچسبان.
+3. URL کامل را با \`POST https://u.fc5.ir/shorten\` کوتاه کن.
+4. برای خروجی فایل، همان مارک‌داون را به یکی از مسیرهای \`/api/download/{format}\` بفرست.
+
+## خطاها و محدودیت‌ها
+
+- body خالی در \`/api/share\` با \`400\` رد می‌شود.
+- فرمت دانلود نامعتبر با \`400\` رد می‌شود.
+- حداکثر اندازه JSON در md.fc5.ir برابر ۱۵ مگابایت است.
+- لینک‌های اشتراک عمومی‌اند؛ برای محتوای محرمانه استفاده نکنید.
+- هنگام دانلود فایل باینری، پاسخ را JSON تفسیر نکنید و مستقیماً در فایل ذخیره کنید.
+
+تماس: \`md.fc5.ir@saebm.com\`
 `;
 
     const toFaDigits = (text) =>

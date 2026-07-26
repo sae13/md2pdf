@@ -69,6 +69,10 @@ export function startServer(port) {
     response.sendFile(path.join(PUBLIC_DIR, "index.html"));
   });
 
+  app.get("/forllm.txt", (_request, response) => {
+    response.sendFile(path.join(PUBLIC_DIR, "forllm.txt"));
+  });
+
   app.use("/fonts", express.static(FONTS_DIR));
 
   // 🔗 اشتراک‌گذاری: مارک‌داون → یک لینک با هش sha256 (مثل shasum) برای یک هفته.

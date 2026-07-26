@@ -156,6 +156,17 @@
       align-items: center;
     }
     footer .copied { color: var(--ok); }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+    .footer-links {
+      display: flex;
+      gap: 0.9rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -182,7 +193,10 @@
 
   <footer>
     <span class="meta" id="expiryMeta"></span>
-    <span>PDF با puppeteer · بقیه با LibreOffice headless</span>
+    <span class="footer-links">
+      <a href="/forllm.txt">راهنمای هوش مصنوعی: forllm.txt</a>
+      <a href="mailto:md.fc5.ir@saebm.com">md.fc5.ir@saebm.com</a>
+    </span>
   </footer>
 
   <script>
